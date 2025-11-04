@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scanner-XYZ</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      text-align: center;
+      background-color: #f5f8f5;
+      color: #333;
+      padding: 20px;
+    }
+
+    h2 {
+      color: #1e7d32;
+      margin-bottom: 15px;
+    }
+
+    #camera {
+      width: 100%;
+      max-width: 420px;
+      margin: 20px auto;
+      border: 3px solid #1e7d32;
+      border-radius: 10px;
+      background: #000;
+      aspect-ratio: 3 / 2;
+    }
+
+    input {
+      font-size: 1.2em;
+      padding: 10px;
+      width: 80%;
+      margin-top: 15px;
+      border: 2px solid #1e7d32;
+      border-radius: 5px;
+      background-color: #fff;
+    }
+
+    button {
+      font-size: 1em;
+      padding: 10px 15px;
+      margin: 10px;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      cursor: pointer;
+      background-color: #2ecc71;
+      transition: 0.2s;
+    }
+    button:hover {
+      background-color: #27ae60;
+    }
+
+    footer {
+      margin-top: 30px;
+      font-size: 0.9em;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h2>Scanner-XYZ</h2>
+
+  <button id="startButton">📷 Ler Código</button>
+  <div id="camera"></div>
+  <input id="resultado" type="text" placeholder="Código aparecerá aqui" readonly>
+
+  <footer>© 2025 Scanner-XYZ — Leitor de Códigos de Barras</footer>
+
+  <script>
+    let scannerAtivo = false;
+
+    function iniciarScanner() {
+      if (scannerAtivo) return;
+
+      Quagga.init({
+        inputStream: {
+          name: "Live",
+          type: "LiveStream",
+          target: document.querySelector('#camera'),
+          constraints: { facingMode: "environment" }
+        },
+        decoder: {
+          readers: ["ean_reader", "code_128_reader", "upc_reader", "code_39_reader"]
+        }
+      }, function(err) {
+        if (err) {
+          console.error(err);
+          alert("Erro ao iniciar câmera: " + err);
+          return;
+        }
+        Quagga.start();
+        scannerAtivo = true;
+        document.getElementById('startButton').disabled = true;
+      });
+
+      Quagga.onDetected(function(data) {
+        const codigo = data.codeResult.code;
+        document.getElementById('resultado').value = codigo;
+        beep();
+        pararScanner(); // encerra automaticamente após a leitura
+      });
+    }
+
+    function pararScanner() {
+      if (scannerAtivo) {
+        Quagga.stop();
+        scannerAtivo = false;
+        document.getElementById('startButton').disabled = false;
+      }
+    }
+
+    // Efeito sonoro de leitura
+    function beep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.2);
+    }
+
+    document.getElementById('startButton').addEventListener('click', iniciarScanner);
+  </script>
+</body>
+</html>
